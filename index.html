@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>MAXTRX AI Tool</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{margin:0;font-family:Arial;background:#020617;color:#fff;}
+.container{max-width:420px;margin:auto;padding:18px;}
+.card{background:#0f172a;padding:16px;border-radius:14px;margin-top:15px;}
+.btn{width:100%;padding:12px;margin-top:10px;border:none;
+border-radius:8px;background:#38bdf8;color:#000;font-size:16px;}
+.hidden{display:none;}
+select{width:100%;padding:10px;border-radius:6px;}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h2 style="text-align:center;">MAXTRX AI Tool</h2>
+
+<div id="loginBox" class="card">
+<button class="btn" onclick="googleLogin()">Login with Google</button>
+</div>
+
+<div id="toolBox" class="card hidden">
+
+<h3>Coins: <span id="coinDisplay">0</span></h3>
+<p style="font-size:12px;">User ID: <span id="uidDisplay"></span></p>
+
+<button class="btn" onclick="analyzeTool()">Analyze (-1 Coin)</button>
+
+<div id="buyBox" class="hidden" style="margin-top:15px;">
+<h3>Buy Coins</h3>
+
+<select id="amountSelect">
+<option value="50">50 Coins - ₹50</option>
+<option value="100">100 Coins - ₹90</option>
+<option value="200">200 Coins - ₹170</option>
+</select>
+
+<br><br>
+
+<img src="YOUR_QR_IMAGE_LINK_HERE" width="200">
+
+<p style="font-size:12px;">
+After payment send screenshot + User ID to Admin.
+</p>
+
+</div>
+
+</div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-auth.js";
+import { getFirestore, doc, setDoc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBUYZic7-Rd3FButkl_kBW7iet3GtJaU80",
+  authDomain: "maxtrxwingo.firebaseapp.com",
+  projectId: "maxtrxwingo",
+  storageBucket: "maxtrxwingo.firebasestorage.app",
+  messagingSenderId: "52580160685",
+  appId: "1:52580160685:web:e7c98cd8a093006d62e224"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let userId=null;
+let coins=0;
+let lastClick=false;
+
+window.googleLogin = async function(){
+  const provider = new GoogleAuthProvider();
+  const result = await signInWithPopup(auth, provider);
+  userId = result.user.uid;
+
+  document.getElementById("uidDisplay").innerText=userId;
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("toolBox").classList.remove("hidden");
+
+  loadCoins();
+}
+
+async function loadCoins(){
+  const ref = doc(db,"users",userId);
+  const snap = await getDoc(ref);
+
+  if(snap.exists()){
+    coins = snap.data().coins;
+  } else {
+    coins = 50;
+    await setDoc(ref,{coins:coins});
+  }
+
+  document.getElementById("coinDisplay").innerText=coins;
+}
+
+window.analyzeTool = async function(){
+
+  if(coins<=0){
+    document.getElementById("buyBox").classList.remove("hidden");
+    return;
+  }
+
+  if(!lastClick){
+    coins -= 1;
+    await updateDoc(doc(db,"users",userId),{coins:coins});
+    document.getElementById("coinDisplay").innerText=coins;
+    lastClick=true;
+  }
+
+  alert("Analysis Done!");
+
+  setTimeout(()=>{ lastClick=false; },1000);
+}
+</script>
+
+</body>
+</html>
